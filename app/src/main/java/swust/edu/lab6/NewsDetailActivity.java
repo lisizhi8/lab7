@@ -1,14 +1,20 @@
 package swust.edu.lab6;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.bumptech.glide.Glide;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -69,10 +75,14 @@ public class NewsDetailActivity extends AppCompatActivity {
         
         webSettings.setLoadsImagesAutomatically(true);
         webSettings.setBlockNetworkImage(false);
+        webSettings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        webSettings.setDatabaseEnabled(true);
         
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
             webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
+
+        webView.setWebViewClient(new NewsWebViewClient());
     }
 
     private void loadNewsDetail() {
@@ -86,11 +96,11 @@ public class NewsDetailActivity extends AppCompatActivity {
                 container.addView(webView);
 
                 if (cachedNews != null && cachedNews.getContentHtml() != null && cachedNews.getContentHtml().length() > 100) {
-                        progressBar.setVisibility(View.GONE);
-                        webView.loadDataWithBaseURL(getBaseUrl(url), cachedNews.getContentHtml(), "text/html", "UTF-8", null);
-                    } else {
-                        loadAndCacheFromNetwork();
-                    }
+                    progressBar.setVisibility(View.GONE);
+                    webView.loadDataWithBaseURL(getBaseUrl(url), cachedNews.getContentHtml(), "text/html", "UTF-8", null);
+                } else {
+                    loadAndCacheFromNetwork();
+                }
             });
         });
     }
@@ -147,6 +157,21 @@ public class NewsDetailActivity extends AppCompatActivity {
             return url.getProtocol() + "://" + url.getHost();
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    private class NewsWebViewClient extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            return false;
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            if (progressBar != null) {
+                progressBar.setVisibility(View.GONE);
+            }
         }
     }
 
